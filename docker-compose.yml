@@ -13,7 +13,7 @@ services:
     ports:
       - "127.0.0.1:8502:8501"          # host port 8502, so it can run alongside the Offline Processor (8501)
     volumes:
-      - ./models:/app/models          # your .onnx model(s) + matching .txt class lists
+      - ${TRAPTRACKER_MODELS:-./models}:/app/models   # your .onnx model(s) + matching .txt class lists
       - ./data:/app/data              # sqlite database + secret key (persistent)
       - ./projects:/app/projects      # per-project image storage (persistent)
     environment:
