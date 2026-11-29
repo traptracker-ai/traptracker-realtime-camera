@@ -11,7 +11,7 @@ services:
     ports:
       - "127.0.0.1:8502:8501"        # localhost only — see note in docker-compose.yml
     volumes:
-      - ./models:/app/models
+      - ${TRAPTRACKER_MODELS:-./models}:/app/models
       - ./data:/app/data
       - ./projects:/app/projects
     environment:
