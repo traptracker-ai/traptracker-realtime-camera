@@ -157,6 +157,10 @@ def classes_for_model(model_id):
         return []
     classes = _read_classes(m['classes_path'])
     if m.get('pipeline') == 'two_stage':
+        # A classifier's Background label (DeepFaune UK v1.4+) means "no animal": those
+        # boxes are dropped, so it is never an output. Read by name here to avoid loading
+        # the classifier just for its metadata.
+        classes = [c for c in classes if c.lower() != 'background']
         try:
             names = _detector_names(m['onnx_path'], os.path.getmtime(m['onnx_path']))
         except OSError:

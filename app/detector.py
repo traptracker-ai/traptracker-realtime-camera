@@ -402,6 +402,18 @@ class CropClassifierONNX:
 
         # Optional class_groups metadata: {label: detector class it belongs under}.
         # TwoStageDetector uses it to keep each box's label within its detector class.
+        # Optional background_label metadata: a label meaning "no animal in this box".
+        # TwoStageDetector drops boxes the classifier gives it (DeepFaune UK v1.4+).
+        self.background_label = None
+        bg = meta.get('background_label')
+        if bg:
+            if str(bg) in self.classes:
+                self.background_label = str(bg)
+            else:
+                self.warnings.append(
+                    f'background_label {bg!r} in {Path(self.model_path).name} is not one of its '
+                    'classes; no boxes will be dropped as background.')
+
         self.class_groups = None
         groups = _parse_literal(meta.get('class_groups'))
         if groups is not None:
@@ -551,6 +563,9 @@ class TwoStageDetector:
                 d['class_id'] = c
                 d['species'] = label
                 d['confidence'] = round(prob, 6)
+        bg = self.classifier.background_label
+        if bg is not None:  # the classifier says there is no animal in the box
+            rows = [d for d in rows if d['species'] != bg]
         return rows
 
     def detect_image_file(self, path, filename=None):
