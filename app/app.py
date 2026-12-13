@@ -119,6 +119,7 @@ def dashboard():
                 'rules': s.query(AlertRule).filter_by(project_id=p.id).count(),
                 'images': s.query(ImageItem).filter_by(project_id=p.id).count(),
                 'running': p.id in running,
+                'stopping': p.id in running and manager.status(p.id) == 'stopping',
             })
         return render_template(
             'dashboard.html', rows=rows,
@@ -461,7 +462,10 @@ def project_start(project_id):
             return redirect(url_for('project_detail', project_id=project_id))
     finally:
         s.close()
-    if manager.start(project_id):
+    started = manager.start(project_id)
+    if started == 'stopping':
+        flash('Monitoring is still stopping. Wait a moment, then start it again.')
+    elif started:
         _set_desired_running(project_id, True)
         flash('Monitoring started.' if mailbox else
               'Monitoring started (no mailbox: watching the Inbound folder only, e.g. for FTP uploads).')

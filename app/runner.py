@@ -49,6 +49,9 @@ class _ProjectWorker:
 
     def stop(self):
         self._stop.set()
+        if self.is_alive() and self.status != 'error':
+            self.status = 'stopping'
+            self.log('Stop requested; finishing the current step...')
 
     def is_alive(self):
         return self._thread is not None and self._thread.is_alive()
@@ -152,7 +155,8 @@ class _ProjectWorker:
                 # No mailbox: images arrive in Inbound/ some other way (FTP/SFTP, synced folder).
                 return
             cameras = s.query(Camera).filter_by(project_id=self.project_id, is_enabled=True).all()
-            downloaded = gmail_ingest.pull_new_images(project, cameras, log=self.log, delete_emails=True)
+            downloaded = gmail_ingest.pull_new_images(project, cameras, log=self.log, delete_emails=True,
+                                                      should_stop=self._stop.is_set)
             if downloaded > 0:
                 self.log(f'Email poll: downloaded {downloaded} new image(s).')
             self._email_fail_count = 0
@@ -371,7 +375,7 @@ class RunnerManager:
         with self._lock:
             w = self._workers.get(project_id)
             if w and w.is_alive():
-                return False
+                return 'stopping' if w.status == 'stopping' else False
             w = _ProjectWorker(project_id, self)
             self._workers[project_id] = w
             w.start()

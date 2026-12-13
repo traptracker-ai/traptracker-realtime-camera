@@ -15,7 +15,7 @@
   <div class="metric"><label>Cameras</label><strong>{{ cameras|length }}</strong><span>{{ cameras|selectattr('is_enabled')|list|length }} enabled</span></div>
   <div class="metric"><label>Watch-list</label><strong>{{ rules|length }}</strong><span>species</span></div>
   <div class="metric"><label>Status</label>
-    <strong style="font-size:30px">{% if running %}Running{% else %}Stopped{% endif %}</strong>
+    <strong style="font-size:30px" id="run-status">{% if running and status == 'stopping' %}Stopping…{% elif running %}Running{% else %}Stopped{% endif %}</strong>
     <span>{{ recipients|length }} recipient(s)</span>
   </div>
 </div>
@@ -25,7 +25,9 @@
   <div class="section-head">
     <h2>Monitoring</h2>
     <div class="row-actions">
-      {% if running %}
+      {% if running and status == 'stopping' %}
+        <button class="btn" type="button" disabled>Stopping…</button>
+      {% elif running %}
         <form class="inline-form" method="post" action="{{ url_for('project_stop', project_id=project.id) }}">
           <button class="btn danger" type="submit">Stop monitoring</button>
         </form>
@@ -207,10 +209,15 @@
 <script>
 const logUrl = "{{ url_for('project_logs', project_id=project.id) }}";
 const box = document.getElementById('logbox');
+// The status and Start/Stop button are rendered server-side: reload once the
+// runner's state changes (e.g. a requested stop has finished).
+const shownState = "{{ 'stopping' if running and status == 'stopping' else ('running' if running else 'stopped') }}";
 async function pollLogs(){
   try{
     const res = await fetch(logUrl);
     const data = await res.json();
+    const state = data.running ? (data.status === 'stopping' ? 'stopping' : 'running') : 'stopped';
+    if(state !== shownState){ window.location.reload(); return; }
     if(data.logs && data.logs.length){
       const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
       box.textContent = data.logs.join('\n');

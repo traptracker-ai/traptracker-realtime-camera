@@ -74,9 +74,16 @@ def _iter_image_attachments(msg):
         yield filename or 'image', ext, payload
 
 
-def pull_new_images(project, cameras, log=None, delete_emails=True):
+# A stalled mail server must not block the runner (and Stop) indefinitely.
+IMAP_TIMEOUT_SECONDS = 60
+
+
+def pull_new_images(project, cameras, log=None, delete_emails=True, should_stop=None):
     """
     Returns the number of image attachments downloaded.
+    `should_stop`, if given, is checked before each email; when it returns True the
+    download ends early (the rest stay unread for the next poll), so Stop takes
+    effect quickly even with a large backlog in the mailbox.
     `cameras` is the list of enabled Camera rows for the project.
     `project.email_settings` must be loaded.
     """
@@ -97,9 +104,9 @@ def pull_new_images(project, cameras, log=None, delete_emails=True):
     port = settings.imap_port or 993
 
     if settings.use_ssl:
-        client = imaplib.IMAP4_SSL(host, port)
+        client = imaplib.IMAP4_SSL(host, port, timeout=IMAP_TIMEOUT_SECONDS)
     else:
-        client = imaplib.IMAP4(host, port)
+        client = imaplib.IMAP4(host, port, timeout=IMAP_TIMEOUT_SECONDS)
         try:
             client.starttls()
         except Exception:
@@ -123,7 +130,10 @@ def pull_new_images(project, cameras, log=None, delete_emails=True):
         if not uids:
             return 0
 
-        for uid in uids:
+        for n, uid in enumerate(uids):
+            if should_stop is not None and should_stop():
+                _log(f'Stopping: left {len(uids) - n} unread email(s) for the next run.')
+                break
             typ, msg_data = client.fetch(uid, '(RFC822)')
             if typ != 'OK' or not msg_data or not msg_data[0]:
                 continue

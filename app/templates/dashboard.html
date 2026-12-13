@@ -28,11 +28,14 @@
         <td>{{ r.rules }}</td>
         <td>{{ r.images }}</td>
         <td class="status-cell">
-          {% if r.running %}<span class="pill running">Running</span>
+          {% if r.stopping %}<span class="pill">Stopping…</span>
+          {% elif r.running %}<span class="pill running">Running</span>
           {% else %}<span class="pill">Stopped</span>{% endif %}
         </td>
         <td class="row-actions">
-          {% if r.running %}
+          {% if r.stopping %}
+            <button class="btn sm" type="button" disabled>Stopping…</button>
+          {% elif r.running %}
             <form class="inline-form" method="post" action="{{ url_for('project_stop', project_id=r.project.id) }}">
               <input type="hidden" name="return_to" value="dashboard">
               <button class="btn sm danger" type="submit">Stop</button>
