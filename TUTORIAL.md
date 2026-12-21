@@ -285,6 +285,26 @@ Click **Gallery** on the project page to see processed images, each with its
 best detection and confidence. Boxed (labelled) images are shown where a
 detection was made.
 
+### Exporting results
+
+The project page has two downloads. They use the same layout as a Trap Tracker
+Offline Processor run:
+
+- **Detections CSV**: one row per detection.
+- **Frames CSV**: one row for every image the app processed, including images
+  where the model found nothing.
+
+The frames file is the model's *effort*. "No detections" only means something if
+you know the image was examined, so absence and occupancy analyses need it.
+TrapTracker Warrant imports both files directly. Add them with the same
+observer name.
+
+Each row also gives the image's `camera` subfolder and its capture time
+(`datetime_original`). The capture time comes from the image's EXIF or, failing
+that, from the camera's capture stamp at the end of the stored file name.
+`time_source` says which. The time the app received the image is a separate
+column (`received_at_utc`) and is never used as the capture time.
+
 ---
 
 ## How the whole flow works (at a glance)

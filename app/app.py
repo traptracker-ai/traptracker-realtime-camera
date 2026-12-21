@@ -14,7 +14,7 @@ from datetime import datetime
 
 from flask import (
     Flask, render_template, request, redirect, url_for, flash,
-    send_file, abort, jsonify,
+    send_file, abort, jsonify, Response,
 )
 
 from .config import Config
@@ -532,6 +532,28 @@ def gallery(project_id):
         return render_template('gallery.html', project=p, rows=rows)
     finally:
         s.close()
+
+
+@app.route('/projects/<int:project_id>/export/<kind>.csv')
+def project_export(project_id, kind):
+    """Detections, or frames (every processed image, including empty ones), as CSV in the
+    same layout as a Trap Tracker Offline Processor run. See export.py."""
+    from . import export
+    build = {'detections': export.detections_csv, 'frames': export.frames_csv}.get(kind)
+    if build is None:
+        abort(404)
+    s = Session()
+    try:
+        p = s.query(Project).get(project_id)
+        if not p:
+            abort(404)
+        name = p.name
+        text = build(s, project_id)
+    finally:
+        s.close()
+    slug = ''.join(c if c.isalnum() or c in '-_' else '_' for c in name).strip('_') or f'project{project_id}'
+    return Response(text, mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment; filename="{slug}_{kind}.csv"'})
 
 
 @app.route('/image/<int:image_id>')
