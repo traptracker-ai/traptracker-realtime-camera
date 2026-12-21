@@ -197,6 +197,26 @@ where data sovereignty matters more than convenience.
 Email credentials are **not** environment variables — they're entered per
 project in the UI (Gmail app passwords recommended). There is no login.
 
+## Exporting results
+
+Each project page offers two CSV downloads, in the same layout as a Trap Tracker
+Offline Processor run:
+
+- `/projects/<id>/export/detections.csv` has one row per detection.
+- `/projects/<id>/export/frames.csv` has one row per processed image, including
+  images with no detections. This is the model's effort, which absence analyses
+  and TrapTracker Warrant need.
+
+Both add `camera` (the inbound subfolder), `received_at_utc` and `time_source`.
+
+The capture time `datetime_original` comes from one of these, and `time_source` says which:
+- the image's EXIF (`exif`);
+- otherwise the camera's capture stamp in the stored file name (`file name`). This is the last
+  `YYYYMMDDHHMMSSmmm` in `<processed>_<received>_<nn>_<capture>.jpg`, never the processing or receiving time.
+
+When neither is available, both are left empty rather than filled with the receiving time.
+Unreadable images are never stored, so they appear in neither file.
+
 ## Persistent data (mounted volumes)
 
 - `data/` — SQLite database and the generated secret key

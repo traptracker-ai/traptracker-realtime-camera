@@ -9,6 +9,8 @@
   <a href="#alerts">Watch-list &amp; Alerts</a>
   <a href="#run">Monitoring</a>
   <a href="{{ url_for('gallery', project_id=project.id) }}">Gallery ({{ image_count }})</a>
+  <a href="{{ url_for('project_export', project_id=project.id, kind='detections') }}" title="One row per detection, in the Offline Processor's detections.csv layout">Detections CSV</a>
+  <a href="{{ url_for('project_export', project_id=project.id, kind='frames') }}" title="Every processed image, including those with no detections: the model's effort, for absence analyses and TrapTracker Warrant">Frames CSV</a>
 </div>
 
 <div class="metric-grid small">
